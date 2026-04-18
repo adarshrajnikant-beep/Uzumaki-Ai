@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Uzumaki Ai</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        uzumaki: {
+                            400: '#fb923c', // Orange
+                            500: '#f97316',
+                            600: '#ea580c',
+                            900: '#7c2d12',
+                            dark: '#09090b', // Deep Zinc
+                            panel: '#18181b', // Lighter Zinc
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Markdown Styles & Overrides */
+        .markdown-body {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+        .markdown-body p { margin-bottom: 0.75rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body code {
+            background-color: rgba(120, 120, 120, 0.2);
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        .markdown-body pre {
+            background-color: #1f2937;
+            color: #f8f8f2;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-top: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .markdown-body pre code {
+            background-color: transparent;
+            padding: 0;
+            color: inherit;
+        }
+        .markdown-body ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .markdown-body ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .markdown-body strong { font-weight: 700; color: inherit; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+
+        /* Typing Cursor Animation */
+        .typing-cursor::after {
+            content: '▋';
+            display: inline-block;
+            color: #f97316;
+            animation: blink 1s step-start infinite;
+            margin-left: 4px;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Hide Scrollbar for cleaner sidebar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-900 dark:bg-uzumaki-dark dark:text-gray-100 flex flex-col h-[100dvh] overflow-hidden m-0 antialiased transition-colors duration-300">
+
+    <div id="loading" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gray-50 dark:bg-uzumaki-dark transition-opacity duration-500">
+        <svg class="w-16 h-16 text-uzumaki-500 animate-spin mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0 0v-10m0 0l-5-5m5 5l5-5"></path>
+        </svg>
+        <h1 class="text-2xl font-bold text-uzumaki-500 tracking-widest animate-pulse">UZUMAKI AI</h1>
+    </div>
+
+    <div class="flex flex-1 h-full w-full relative">
+        
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden transition-opacity" onclick="toggleSidebar()"></div>
+
+        <aside id="sidebar" class="fixed md:relative z-50 w-72 h-[100dvh] bg-white dark:bg-uzumaki-panel border-r border-gray-200 dark:border-zinc-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+            
+            <div class="p-4 flex items-center justify-between border-b border-gray-200 dark:border-zinc-800">
+                <div class="flex items-center gap-2 font-bold text-xl text-uzumaki-500">
+                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                    Uzumaki Ai
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="p-4">
+                <button onclick="startNewChat()" class="w-full flex items-center justify-center gap-2 bg-uzumaki-500 hover:bg-uzumaki-600 text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    New Chat
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto no-scrollbar p-2 space-y-1" id="chat-history-list">
+                </div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-zinc-800 flex justify-between items-center">
+                <button onclick="toggleSettings()" class="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-uzumaki-500 dark:hover:text-uzumaki-500 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Settings
+                </button>
+                <button onclick="toggleDarkMode()" class="text-gray-600 dark:text-gray-300 hover:text-uzumaki-500 transition-colors" title="Toggle Dark Mode">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-[100dvh] w-full bg-white dark:bg-uzumaki-dark relative">
+            
+            <header class="md:hidden flex items-center justify-between p-4 border-b border-gray-200 dark:border-zinc-800 bg-white/80 dark:bg-uzumaki-panel/80 backdrop-blur-md z-10 flex-none">
+                <button onclick="toggleSidebar()" class="text-gray-800 dark:text-gray-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <div class="font-bold text-lg text-uzumaki-500">Uzumaki Ai</div>
+                <div class="w-6"></div> </header>
+
+            <div id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 pb-32 scroll-smooth">
+                <div id="empty-state" class="flex flex-col items-center justify-center h-full text-center opacity-50 hidden">
+                    <svg class="w-24 h-24 text-uzumaki-500 mb-4 opacity-50" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                    <h2 class="text-2xl font-bold dark:text-gray-200">How can I assist you today?</h2>
+                    <p class="text-sm dark:text-gray-400 mt-2">Powered by OpenRouter</p>
+                </div>
+            </div>
+
+            <div class="flex-none p-4 md:px-8 pb-4 md:pb-6 bg-gradient-to-t from-white via-white to-transparent dark:from-uzumaki-dark dark:via-uzumaki-dark dark:to-transparent absolute bottom-0 w-full z-20">
+                <div class="max-w-4xl mx-auto relative flex items-end gap-2 bg-gray-100 dark:bg-uzumaki-panel rounded-2xl border border-gray-300 dark:border-zinc-700 p-2 shadow-sm focus-within:ring-2 focus-within:ring-uzumaki-500 transition-all">
+                    <textarea 
+                        id="user-input" 
+                        rows="1" 
+                        placeholder="Message Uzumaki Ai..." 
+                        class="w-full max-h-48 bg-transparent text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 border-none focus:ring-0 resize-none py-2 px-3 m-0 text-base"
+                        oninput="autoResizeTextarea(this)"
+                        onkeydown="handleEnter(event)"></textarea>
+                    
+                    <button id="send-btn" onclick="sendMessage()" class="p-2 rounded-xl bg-uzumaki-500 hover:bg-uzumaki-600 text-white flex-shrink-0 transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg class="w-5 h-5 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19V5m0 0l-7 7m7-7l7 7"></path></svg>
+                    </button>
+                </div>
+                <div class="text-center text-xs text-gray-500 mt-2">
+                    Uzumaki Ai can make mistakes. Consider verifying important info.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-uzumaki-panel w-full max-w-md rounded-2xl shadow-2xl border border-gray-200 dark:border-zinc-700 overflow-hidden transform scale-95 transition-transform duration-300" id="settings-content">
+            <div class="p-4 border-b border-gray-200 dark:border-zinc-800 flex justify-between items-center bg-gray-50 dark:bg-zinc-800/50">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Uzumaki Settings</h3>
+                <button onclick="toggleSettings()" class="text-gray-500 hover:text-gray-900 dark:hover:text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">OpenRouter API Key</label>
+                    <input type="password" id="setting-apikey" class="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-uzumaki-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Model ID</label>
+                    <input type="text" id="setting-model" class="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-uzumaki-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">System Prompt</label>
+                    <textarea id="setting-system" rows="3" class="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-uzumaki-500 resize-none"></textarea>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-zinc-800 bg-gray-50 dark:bg-zinc-800/50 flex justify-end gap-2">
+                <button onclick="toggleSettings()" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-lg transition-colors">Cancel</button>
+                <button onclick="saveSettings()" class="px-4 py-2 text-sm font-medium text-white bg-uzumaki-500 hover:bg-uzumaki-600 rounded-lg transition-colors shadow-lg shadow-uzumaki-500/30">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DEFAULT CONFIGURATION & STATE ---
+        const DEFAULT_SETTINGS = {
+            apiKey: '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',
+            model: 'openai/gpt-oss-120b:free',
+            systemPrompt: 'You are Uzumaki Ai, a highly capable and intelligent AI assistant. Be helpful, concise, and accurate.',
+            darkMode: true
+        };
+
+        let state = {
+            settings: { ...DEFAULT_SETTINGS },
+            chats: [], // Array of { id, title, messages: [] }
+            currentChatId: null,
+            isStreaming: false
+        };
+
+        // DOM Elements
+        const el = {
+            loading: document.getElementById('loading'),
+            sidebar: document.getElementById('sidebar'),
+            sidebarOverlay: document.getElementById('sidebar-overlay'),
+            chatContainer: document.getElementById('chat-container'),
+            emptyState: document.getElementById('empty-state'),
+            userInput: document.getElementById('user-input'),
+            sendBtn: document.getElementById('send-btn'),
+            chatList: document.getElementById('chat-history-list'),
+            settingsModal: document.getElementById('settings-modal'),
+            settingsContent: document.getElementById('settings-content'),
+            inApiKey: document.getElementById('setting-apikey'),
+            inModel: document.getElementById('setting-model'),
+            inSystem: document.getElementById('setting-system')
+        };
+
+        // --- 2. INITIALIZATION ---
+        function initApp() {
+            try {
+                // Load Settings
+                const savedSettings = localStorage.getItem('uzumaki_settings');
+                if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+                
+                // Load Chats
+                const savedChats = localStorage.getItem('uzumaki_chats');
+                if (savedChats) state.chats = JSON.parse(savedChats);
+                
+                const lastChatId = localStorage.getItem('uzumaki_lastChatId');
+
+                // Apply Dark Mode
+                applyTheme();
+
+                // Setup marked.js
+                if (window.marked) {
+                    marked.setOptions({ breaks: true, gfm: true });
+                }
+
+                // Render UI
+                renderChatList();
+                
+                if (state.chats.length > 0) {
+                    const targetId = lastChatId && state.chats.find(c => c.id === lastChatId) ? lastChatId : state.chats[0].id;
+                    selectChat(targetId);
+                } else {
+                    startNewChat();
+                }
+
+                // Remove Loader
+                setTimeout(() => {
+                    el.loading.style.opacity = '0';
+                    setTimeout(() => el.loading.style.display = 'none', 500);
+                }, 800); // slight delay to show cool animation
+
+            } catch (error) {
+                console.error("Initialization Error:", error);
+                el.loading.innerHTML = `<div class="text-red-500 font-bold">Failed to load app. Clear site data and refresh.</div>`;
+            }
+        }
+
+        // --- 3. THEME & SETTINGS ---
+        function applyTheme() {
+            if (state.settings.darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleDarkMode() {
+            state.settings.darkMode = !state.settings.darkMode;
+            applyTheme();
+            saveState();
+        }
+
+        function toggleSettings() {
+            if (el.settingsModal.classList.contains('hidden')) {
+                // Open
+                el.inApiKey.value = state.settings.apiKey;
+                el.inModel.value = state.settings.model;
+                el.inSystem.value = state.settings.systemPrompt;
+                
+                el.settingsModal.classList.remove('hidden');
+                el.settingsModal.classList.add('flex');
+                setTimeout(() => {
+                    el.settingsModal.classList.remove('opacity-0');
+                    el.settingsContent.classList.remove('scale-95');
+                }, 10);
+            } else {
+                // Close
+                el.settingsModal.classList.add('opacity-0');
+                el.settingsContent.classList.add('scale-95');
+                setTimeout(() => {
+                    el.settingsModal.classList.add('hidden');
+                    el.settingsModal.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        function saveSettings() {
+            state.settings.apiKey = el.inApiKey.value.trim();
+            state.settings.model = el.inModel.value.trim();
+            state.settings.systemPrompt = el.inSystem.value.trim();
+            saveState();
+            toggleSettings();
+        }
+
+        // --- 4. CHAT MANAGEMENT ---
+        function generateId() {
+            return 'chat_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('uzumaki_settings', JSON.stringify(state.settings));
+                localStorage.setItem('uzumaki_chats', JSON.stringify(state.chats));
+                if (state.currentChatId) {
+                    localStorage.setItem('uzumaki_lastChatId', state.currentChatId);
+                }
+            } catch (e) {
+                console.error("LocalStorage save failed", e);
+            }
+        }
+
+        function startNewChat() {
+            const newChat = { id: generateId(), title: 'New Conversation', messages: [] };
+            state.chats.unshift(newChat);
+            state.currentChatId = newChat.id;
+            saveState();
+            renderChatList();
+            renderMessages();
+            if(window.innerWidth < 768) toggleSidebar(); // auto-close sidebar on mobile
+            el.userInput.focus();
+        }
+
+        function selectChat(id) {
+            if (state.isStreaming) return; // Prevent switching mid-stream
+            state.currentChatId = id;
+            saveState();
+            renderChatList();
+            renderMessages();
+            if(window.innerWidth < 768) toggleSidebar();
+        }
+
+        function deleteChat(id, event) {
+            event.stopPropagation();
+            if (state.isStreaming) return;
+            state.chats = state.chats.filter(c => c.id !== id);
+            if (state.currentChatId === id) {
+                state.currentChatId = state.chats.length > 0 ? state.chats[0].id : null;
+            }
+            if (state.chats.length === 0) startNewChat();
+            saveState();
+            renderChatList();
+            renderMessages();
+        }
+
+        // --- 5. UI RENDERING ---
+        function toggleSidebar() {
+            const isClosed = el.sidebar.classList.contains('-translate-x-full');
+            if (isClosed) {
+                el.sidebar.classList.remove('-translate-x-full');
+                el.sidebarOverlay.classList.remove('hidden');
+            } else {
+                el.sidebar.classList.add('-translate-x-full');
+                el.sidebarOverlay.classList.add('hidden');
+            }
+        }
+
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight < 192 ? textarea.scrollHeight : 192) + 'px';
+        }
+
+        function scrollToBottom() {
+            el.chatContainer.scrollTop = el.chatContainer.scrollHeight;
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function renderChatList() {
+            if (!el.chatList) return;
+            el.chatList.innerHTML = '';
+            state.chats.forEach(chat => {
+                const isActive = chat.id === state.currentChatId;
+                const div = document.createElement('div');
+                div.className = `group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors ${isActive ? 'bg-gray-200 dark:bg-zinc-800 text-gray-900 dark:text-white' : 'hover:bg-gray-100 dark:hover:bg-zinc-800/50 text-gray-600 dark:text-gray-400'}`;
+                div.onclick = () => selectChat(chat.id);
+                
+                div.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                        <span class="truncate text-sm font-medium">${chat.title || 'New Conversation'}</span>
+                    </div>
+                    <button onclick="deleteChat('${chat.id}', event)" class="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                el.chatList.appendChild(div);
+            });
+        }
+
+        function createMessageDiv(role, content) {
+            const wrapDiv = document.createElement('div');
+            wrapDiv.className = `flex w-full ${role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`;
+            
+            const innerDiv = document.createElement('div');
+            innerDiv.className = `max-w-[85%] md:max-w-[75%] rounded-2xl px-5 py-4 ${
+                role === 'user' 
+                ? 'bg-uzumaki-500 text-white rounded-br-sm' 
+                : 'bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-gray-100 rounded-bl-sm shadow-sm'
+            }`;
+
+            // Only parse markdown for assistant, user text is plain to avoid unintended formatting
+            if (role === 'assistant') {
+                const markdownContent = document.createElement('div');
+                markdownContent.className = 'markdown-body markdown-content';
+                markdownContent.innerHTML = marked.parse(content || '');
+                innerDiv.appendChild(markdownContent);
+            } else {
+                innerDiv.textContent = content;
+            }
+
+            wrapDiv.appendChild(innerDiv);
+            return { wrapDiv, contentContainer: role === 'assistant' ? innerDiv.firstChild : innerDiv };
+        }
+
+        function renderMessages() {
+            if (!el.chatContainer) return;
+            el.chatContainer.innerHTML = '';
+            
+            const currentChat = state.chats.find(c => c.id === state.currentChatId);
+            if (!currentChat || currentChat.messages.length === 0) {
+                el.chatContainer.appendChild(el.emptyState);
+                el.emptyState.classList.remove('hidden');
+                return;
+            }
+
+            el.emptyState.classList.add('hidden');
+            currentChat.messages.forEach(msg => {
+                const { wrapDiv } = createMessageDiv(msg.role, msg.content);
+                el.chatContainer.appendChild(wrapDiv);
+            });
+            scrollToBottom();
+        }
+
+        // --- 6. CORE LOGIC & API STREAMING ---
+        async function sendMessage() {
+            if (state.isStreaming || !state.currentChatId) return;
+            
+            const text = el.userInput.value.trim();
+            if (!text) return;
+
+            const currentChat = state.chats.find(c => c.id === state.currentChatId);
+            if (!currentChat) return;
+
+            // 1. Add User Message
+            currentChat.messages.push({ role: 'user', content: text });
+            
+            // Auto-rename chat if it's the first message
+            if (currentChat.messages.length === 1) {
+                currentChat.title = text.length > 25 ? text.substring(0, 25) + '...' : text;
+                renderChatList();
+            }
+
+            // Update UI
+            el.userInput.value = '';
+            el.userInput.style.height = 'auto'; // reset height
+            el.emptyState.classList.add('hidden');
+            
+            const { wrapDiv: userWrap } = createMessageDiv('user', text);
+            el.chatContainer.appendChild(userWrap);
+            scrollToBottom();
+
+            // 2. Prepare API Request
+            state.isStreaming = true;
+            el.sendBtn.disabled = true;
+            el.userInput.disabled = true;
+
+            const messagesPayload = [];
+            if (state.settings.systemPrompt) {
+                messagesPayload.push({ role: 'system', content: state.settings.systemPrompt });
+            }
+            messagesPayload.push(...currentChat.messages);
+
+            // 3. Create Assistant Message UI for Streaming
+            const { wrapDiv: assistantWrap, contentContainer } = createMessageDiv('assistant', '');
+            contentContainer.classList.add('typing-cursor');
+            el.chatContainer.appendChild(assistantWrap);
+            scrollToBottom();
+
+            let fullAssistantResponse = "";
+
+            try {
+                if (!state.settings.apiKey) throw new Error("API Key is missing. Please check Settings.");
+
+                const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${state.settings.apiKey}`,
+                        'HTTP-Referer': window.location.href, 
+                        'X-Title': 'Uzumaki Ai'
+                    },
+                    body: JSON.stringify({
+                        model: state.settings.model,
+                        messages: messagesPayload,
+                        stream: true
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error?.message || "API Request Failed.");
+                }
+
+                // Parse SSE Stream
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                let buffer = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop(); // Keep last incomplete line in buffer
+
+                    for (const line of lines) {
+                        const trimmed = line.trim();
+                        if (trimmed.startsWith('data: ')) {
+                            const dataStr = trimmed.slice(6).trim();
+                            if (dataStr === '[DONE]') continue;
+                            
+                            try {
+                                const data = JSON.parse(dataStr);
+                                const token = data.choices[0]?.delta?.content || "";
+                                fullAssistantResponse += token;
+                                
+                                // Render markdown real-time
+                                contentContainer.innerHTML = marked.parse(fullAssistantResponse);
+                                scrollToBottom();
+                            } catch (e) {
+                                // Sometimes chunks break or JSON fails, ignore broken mid-chunks
+                            }
+                        }
+                    }
+                }
+
+            } catch (error) {
+                console.error(error);
+                fullAssistantResponse = `**Error:** ${error.message}`;
+                contentContainer.innerHTML = marked.parse(fullAssistantResponse);
+                contentContainer.classList.add('text-red-500');
+            } finally {
+                // Remove cursor, save state, re-enable inputs
+                contentContainer.classList.remove('typing-cursor');
+                if (fullAssistantResponse) {
+                    currentChat.messages.push({ role: 'assistant', content: fullAssistantResponse });
+                    saveState();
+                }
+                state.isStreaming = false;
+                el.sendBtn.disabled = false;
+                el.userInput.disabled = false;
+                el.userInput.focus();
+                scrollToBottom();
+            }
+        }
+
+        // Add simple CSS animation dynamically
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+            .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        `;
+        document.head.appendChild(style);
+
+        // Boot
+        window.addEventListener('DOMContentLoaded', initApp);
+
+    </script>
+</body>
+</html>
+        
